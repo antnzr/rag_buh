@@ -89,9 +89,13 @@ class OllamaClient:
 
     def _format_http_error(self, endpoint: str, model: str, status_code: int, detail: str) -> str:
         return (
-            f"Ollama request failed for model '{model}' via {endpoint}: "
+            f"Ollama request failed for model '{model}' via {self._base_url}{endpoint}: "
             f"{status_code} {detail.strip()}"
         )
 
     def _format_request_error(self, endpoint: str, model: str, exc: httpx.RequestError) -> str:
-        return f"Ollama request failed for model '{model}' via {endpoint}: {exc}"
+        return (
+            f"Ollama request failed for model '{model}' via {self._base_url}{endpoint}: {exc}. "
+            "If this is running in Docker, verify OLLAMA_BASE_URL/OLLAMA_BASE_URL_DOCKER "
+            "and confirm the Ollama host is reachable from the container."
+        )

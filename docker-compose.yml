@@ -1,4 +1,47 @@
 services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: rag-buh-app
+    ports:
+      - "${APP_PORT:-8000}:${APP_PORT:-8000}"
+    env_file:
+      - .env
+    environment:
+      APP_HOST: 0.0.0.0
+      DATABASE_HOST: postgres
+      DATABASE_PORT: 5432
+      DATABASE_URL: postgresql+psycopg://${DATABASE_USER:-rag_buh}:${DATABASE_PASSWORD:-rag_buh}@postgres:5432/${DATABASE_NAME:-rag_buh}
+      SOURCE_FILES_DIR: /app/source-files
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL_DOCKER:-http://host.docker.internal:11435}
+    volumes:
+      - ./source-files:/app/source-files:ro
+      - ./config:/app/config:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      ollama-proxy:
+        condition: service_started
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:${APP_PORT:-8000}/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  ollama-proxy:
+    image: alpine/socat
+    container_name: rag-buh-ollama-proxy
+    network_mode: host
+    command:
+      - "-d"
+      - "-d"
+      - "TCP-LISTEN:11435,bind=0.0.0.0,fork,reuseaddr"
+      - "TCP:127.0.0.1:11434"
+    restart: unless-stopped
+
   postgres:
     image: pgvector/pgvector:0.8.2-pg18
     container_name: rag-buh-postgres
