@@ -1,0 +1,22 @@
+services:
+  postgres:
+    image: pgvector/pgvector:0.8.2-pg18
+    container_name: rag-buh-postgres
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: ${DATABASE_NAME:-rag_buh}
+      POSTGRES_USER: ${DATABASE_USER:-rag_buh}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:-rag_buh}
+      PGDATA: '/var/lib/postgresql/data/pgdata'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DATABASE_USER:-rag_buh} -d ${DATABASE_NAME:-rag_buh}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres_data:
